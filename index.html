@@ -25,8 +25,198 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .list-container{padding:28px 32px;border-radius:22px;margin-bottom:22px;background:linear-gradient(135deg,rgba(255,255,255,.1) 0%,rgba(255,255,255,.03) 100%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 40px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.2)}
 .list-container h2{color:#fff;font-size:20px;font-weight:700;margin:0 0 18px}
 .empty{text-align:center;color:rgba(255,255,255,.5);padding:30px;font-style:italic}
-.badge{background:linear-gradient(135deg,rgba(74,144,226,.6) 0%,rgba(53,122,184,.5) 100%);color:#fff;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:600;margin-left:4px;border:1px solid rgba(255,255,255,.2)}
-.badge-success{background:linear-gradient(135deg,rgba(40,167,69,.6) 0%,rgba(33,136,56,.5) 100%);border-color:rgba(40,167,69,.4)}
+
+/* ============ FLOAT-IN ANIMATION ============ */
+@keyframes floatIn {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.92);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+/* ============ AURORA EFFECT ============ */
+.rekap-simple-list{display:flex;flex-direction:column;gap:12px}
+.rekap-simple-card{
+  position:relative;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:12px;
+  padding:20px 28px;
+  font-size:17px;
+  font-weight:600;
+  color:#fff;
+  cursor:pointer;
+  transition:transform .35s cubic-bezier(.16,1,.3,1), border-color .35s, box-shadow .35s;
+  width:100%;
+  text-align:left;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  overflow:hidden;
+  z-index:1;
+  isolation:isolate;
+  /* Float-in */
+  opacity:0;
+  animation: floatIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Aurora glow di belakang kartu */
+.rekap-simple-card::before{
+  content:'';
+  position:absolute;
+  inset:-2px;
+  border-radius:inherit;
+  padding:2px;
+  background:conic-gradient(
+    from var(--aurora-angle, 0deg),
+    rgba(74, 144, 226, 0) 0%,
+    rgba(74, 144, 226, 0.9) 15%,
+    rgba(111, 66, 193, 0.9) 30%,
+    rgba(232, 62, 140, 0.9) 50%,
+    rgba(23, 162, 184, 0.9) 70%,
+    rgba(40, 167, 69, 0.9) 85%,
+    rgba(74, 144, 226, 0) 100%
+  );
+  -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  opacity:0;
+  transition:opacity .5s ease;
+  z-index:-1;
+  animation: auroraRotate 4s linear infinite;
+  pointer-events:none;
+}
+
+/* Aurora halo (cahaya lembut di luar kartu) */
+.rekap-simple-card::after{
+  content:'';
+  position:absolute;
+  inset:-30px;
+  border-radius:inherit;
+  background:conic-gradient(
+    from var(--aurora-angle, 0deg),
+    transparent 0%,
+    rgba(74, 144, 226, 0.4) 15%,
+    rgba(111, 66, 193, 0.4) 30%,
+    rgba(232, 62, 140, 0.4) 50%,
+    rgba(23, 162, 184, 0.4) 70%,
+    transparent 100%
+  );
+  filter:blur(25px);
+  opacity:0;
+  transition:opacity .5s ease;
+  z-index:-2;
+  animation: auroraRotate 4s linear infinite;
+  pointer-events:none;
+}
+
+@keyframes auroraRotate {
+  to {
+    --aurora-angle: 360deg;
+  }
+}
+
+/* Fallback untuk browser yang belum support @property */
+@property --aurora-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.rekap-simple-card:hover{
+  transform:translateY(-4px) scale(1.01);
+  border-color:transparent;
+  box-shadow:0 20px 60px rgba(74,144,226,.25), 0 0 40px rgba(111,66,193,.2);
+  background:rgba(255,255,255,.08);
+}
+.rekap-simple-card:hover::before,
+.rekap-simple-card:hover::after{
+  opacity:1;
+}
+.rekap-simple-card .arrow-icon{
+  color:rgba(255,255,255,.5);
+  font-size:14px;
+  transition:transform .35s, color .35s;
+}
+.rekap-simple-card:hover .arrow-icon{
+  transform:translateX(6px);
+  color:#a8c5ff;
+}
+
+/* ============ PAGE TRANSITION ============ */
+@keyframes pageExitLeft {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-40px) scale(0.97);
+    filter: blur(6px);
+  }
+}
+@keyframes pageEnterRight {
+  from {
+    opacity: 0;
+    transform: translateX(40px) scale(0.97);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+@keyframes pageExitRight {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(40px) scale(0.97);
+    filter: blur(6px);
+  }
+}
+@keyframes pageEnterLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-40px) scale(0.97);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.page-exit-left { animation: pageExitLeft 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.page-enter-right { animation: pageEnterRight 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.page-exit-right { animation: pageExitRight 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.page-enter-left { animation: pageEnterLeft 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+/* Header juga ikut beranimasi saat masuk halaman detail */
+@keyframes headerFloatIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.header-animate-in { animation: headerFloatIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
 .btn{padding:11px 20px;border:1px solid rgba(255,255,255,.2);border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;color:#fff;transition:all .25s;white-space:nowrap;backdrop-filter:blur(10px);box-shadow:0 4px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.2)}
 .btn:hover{transform:translateY(-2px)}
 .btn-secondary{background:linear-gradient(135deg,rgba(108,117,125,.6) 0%,rgba(84,91,98,.5) 100%);border-color:rgba(108,117,125,.4)}
@@ -62,21 +252,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .status-option.s-pulang{color:#88e8c8}
 .status-option.s-absen{color:#ff9a97}
 
-.rekap-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:22px}
-.summary-card{background:linear-gradient(135deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.04) 100%);backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:22px;text-align:center;transition:all .3s}
-.summary-card:hover{transform:translateY(-3px);border-color:rgba(74,144,226,.4)}
-.summary-card .s-value{font-size:30px;font-weight:800;color:#a8c5ff}
-.summary-card .s-value.green{color:#a8f0b8}
-.summary-card .s-value.red{color:#ff9a97}
-.summary-card .s-value.orange{color:#ffd89a}
-.summary-card .s-value.cyan{color:#9ae8f0}
-.summary-card .s-label{font-size:11px;color:rgba(255,255,255,.7);text-transform:uppercase;margin-top:6px;letter-spacing:1px;font-weight:600}
-
-.rekap-simple-list{display:flex;flex-direction:column;gap:12px}
-.rekap-simple-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:20px 28px;font-size:17px;font-weight:600;color:#fff;cursor:pointer;transition:all .25s;width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center}
-.rekap-simple-card:hover{background:rgba(255,255,255,.12);transform:translateX(6px);border-color:rgba(74,144,226,.4)}
-.rekap-simple-card .entri-info{font-size:13px;color:rgba(255,255,255,.6);font-weight:500}
-
 .rekap-filter-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;justify-content:center;padding:14px;background:rgba(255,255,255,.04);border-radius:14px;border:1px solid rgba(255,255,255,.1)}
 .rekap-filter-btn{padding:11px 20px;border:1px solid rgba(255,255,255,.2);border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;color:#fff;transition:all .25s;backdrop-filter:blur(10px);white-space:nowrap}
 .rekap-filter-btn:hover{opacity:.9;transform:translateY(-2px)}
@@ -89,17 +264,10 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .rekap-filter-btn.download-btn{background:linear-gradient(135deg,rgba(23,162,184,.7) 0%,rgba(19,132,150,.6) 100%);border-color:rgba(23,162,184,.5)}
 .rekap-filter-btn.active-filter{box-shadow:0 0 0 3px rgba(255,255,255,.3);transform:translateY(-2px)}
 
-.rekap-date-info{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 18px;margin-bottom:16px;background:rgba(74,144,226,.15);border:1px solid rgba(74,144,226,.3);border-radius:12px;font-size:14px;color:#a8c5ff;flex-wrap:wrap}
-.rekap-date-info .rdi-range{font-weight:700;color:#fff}
-.rekap-date-info .rdi-today{background:rgba(240,173,78,.5);color:#fff;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700}
-.rekap-date-info .rdi-filter-active{background:rgba(232,62,140,.5);color:#fff;padding:4px 12px;border-radius:10px;font-size:12px;font-weight:700}
-
 .rekap-weekly-table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;background:rgba(255,255,255,.04);border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
 .rekap-weekly-table th,.rekap-weekly-table td{padding:14px 12px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08)}
-.rekap-weekly-table thead th{background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:13px;cursor:pointer;user-select:none;transition:background .2s}
-.rekap-weekly-table thead th:hover{background:rgba(255,255,255,.12)}
+.rekap-weekly-table thead th{background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:13px;cursor:pointer;user-select:none}
 .rekap-weekly-table thead th:first-child{text-align:left;padding-left:22px;cursor:default}
-.rekap-weekly-table thead th:first-child:hover{background:rgba(255,255,255,.08)}
 .rekap-weekly-table tbody tr{background:rgba(255,255,255,.02)}
 .rekap-weekly-table tbody tr:hover{background:rgba(255,255,255,.06)}
 .rekap-weekly-table tbody td:first-child{text-align:left;padding-left:22px;font-weight:600;color:#fff}
@@ -113,7 +281,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .rekap-weekly-table .status-cell-weekly.P{color:#88e8c8}
 .rekap-weekly-table .status-cell-weekly.belum{color:rgba(255,255,255,.3);font-style:italic}
 .rekap-weekly-table .status-cell-weekly.tidak-dihitung{color:rgba(154,232,240,.5);font-style:italic;font-size:11px}
-.rekap-weekly-table .status-cell-weekly.filtered-out{color:rgba(255,255,255,.1);font-size:12px}
 .rekap-weekly-table .detail-btn-weekly{background:linear-gradient(135deg,rgba(40,167,69,.7) 0%,rgba(33,136,56,.6) 100%);color:#fff;border:1px solid rgba(40,167,69,.5);padding:7px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s}
 .rekap-weekly-table .detail-btn-weekly:hover{transform:translateY(-1px)}
 
@@ -136,7 +303,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .dti-status.izin{background:rgba(111,66,193,.25);color:#c9a8ff}
 .dti-status.tidak-dihitung{background:rgba(154,232,240,.15);color:#9ae8f0;font-style:italic}
 
-/* ============ SYNC MONITOR ============ */
 .sync-monitor{position:fixed;bottom:20px;right:20px;background:linear-gradient(135deg,rgba(30,40,70,.95) 0%,rgba(20,25,50,.9) 100%);backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:14px 18px;z-index:5000;box-shadow:0 12px 40px rgba(0,0,0,.5);min-width:280px;font-size:12px;color:#fff;transition:all .3s;cursor:pointer}
 .sync-monitor:hover{transform:translateY(-2px);box-shadow:0 16px 48px rgba(0,0,0,.6)}
 .sync-monitor.minimized{min-width:60px;padding:10px}
@@ -168,7 +334,7 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .sync-log-entry.warn{color:#ffd89a}
 .sync-log-entry.info{color:#a8c5ff}
 
-@media (max-width:900px){.container{padding:16px 18px 40px}.rekap-summary{grid-template-columns:repeat(2,1fr)}.rekap-weekly-table{font-size:12px}.rekap-weekly-table th,.rekap-weekly-table td{padding:10px 6px}}
+@media (max-width:900px){.container{padding:16px 18px 40px}.rekap-weekly-table{font-size:12px}.rekap-weekly-table th,.rekap-weekly-table td{padding:10px 6px}}
 </style>
 </head>
 <body>
@@ -179,9 +345,7 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 <div class="bg-blob b4"></div>
 <div class="bg-blob b5"></div>
 <div class="container">
-<div class="header-bar"></div>
-
-<div class="rekap-summary" id="rekapSummary"></div>
+<div class="header-bar" id="mainHeader"></div>
 
 <div id="rekapListView">
 <div class="list-container">
@@ -199,7 +363,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 <div class="rk-sub" id="rekapDetailSub">-</div>
 </div>
 </div>
-<div class="rekap-date-info" id="rekapDateInfo"></div>
 <div class="rekap-filter-bar" id="rekapFilterBar">
 <button type="button" class="rekap-filter-btn hadir-btn" onclick="openFilterDateModal('Hadir')" id="filterHadirBtn">✅ Hadir</button>
 <button type="button" class="rekap-filter-btn absen-btn" onclick="openFilterDateModal('Absen')" id="filterAbsenBtn">❌ Absen</button>
@@ -219,7 +382,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 </div>
 </div>
 
-<!-- Modal Filter Tanggal/Hari -->
 <div class="modal-overlay" id="filterDateModal">
 <div class="modal-box" style="max-width:450px;">
 <div class="modal-header purple"><h3>📅 Filter Lanjutan</h3><button type="button" class="modal-close" onclick="closeFilterDateModal()">✕</button></div>
@@ -252,7 +414,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 </div>
 </div>
 
-<!-- Modal Edit Status Massal (Long Press) -->
 <div class="modal-overlay" id="bulkEditModal">
 <div class="modal-box" style="max-width:500px;">
 <div class="modal-header orange"><h3>⚡ Ubah Status Massal</h3><button type="button" class="modal-close" onclick="closeBulkEditModal()">✕</button></div>
@@ -281,7 +442,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 </div>
 </div>
 
-<!-- Modal Edit Status Satuan -->
 <div class="modal-overlay" id="editStatusModal">
 <div class="modal-box" style="max-width:500px;">
 <div class="modal-header purple"><h3>✏️ Edit Status Kehadiran</h3><button type="button" class="modal-close" onclick="closeEditStatusModal()">✕</button></div>
@@ -311,7 +471,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 </div>
 </div>
 
-<!-- Modal Detail Per Tanggal -->
 <div class="modal-overlay" id="detailTanggalModal">
 <div class="modal-box" style="max-width:680px;">
 <div class="modal-header green"><h3 id="dtTitle">📅 Detail Per Tanggal</h3><button type="button" class="modal-close" onclick="closeDetailTanggal()">✕</button></div>
@@ -325,7 +484,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 
 <div class="toast" id="toast"></div>
 
-<!-- SYNC MONITOR (Default Minimized) -->
 <div class="sync-monitor minimized" id="syncMonitor" onclick="toggleSyncMonitor()">
 <div class="sync-monitor-header">
 <div class="sync-status-dot online" id="syncStatusDot"></div>
@@ -343,9 +501,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 </div>
 
 <script>
-// ============================================================
-// FIREBASE CONFIG
-// ============================================================
 const firebaseConfig = {
   apiKey: "AIzaSyC2GbrO1vcURAHkHVTtjrRtjWODTZUNFjk",
   authDomain: "rekap-7b19b.firebaseapp.com",
@@ -358,17 +513,11 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
-// ============================================================
-// KONSTANTA HYBRID SYNC
-// ============================================================
 const STORAGE_KEY = 'absensi_pending_sync_v2';
 const STORAGE_DATA_KEY = 'absensi_local_data_v2';
 const MAX_QUEUE_SIZE = 10;
 const SYNC_LOG_MAX = 20;
 
-// ============================================================
-// STATE VARIABLES
-// ============================================================
 let dataList = [];
 let absensiProgramList = [];
 let absensiList = [];
@@ -379,36 +528,25 @@ let currentEditEntriId = null, currentEditUserId = null;
 let rekapWeekStart = null;
 let rekapWeekDays = 8;
 let rekapCurrentFilter = null;
-let rekapFilterDate = null;   // 🆕 Filter Tanggal Spesifik
-let rekapFilterDay = 'Semua';  // 🆕 Filter Hari Spesifik
+let rekapFilterDate = null;
+let rekapFilterDay = 'Semua';
 let saveTimeout = null, isSaving = false, pendingSave = false;
 let isUserEditing = false, isLocalUpdate = false;
 let localUpdateTimestamp = 0, lastKnownServerTimestamp = 0;
-
-// HYBRID SYNC VARS
 let localDataVersion = 0;
 let lastSavedVersion = 0;
 let syncInProgress = false;
-
-// SYNC MONITOR VARS
 let syncLog = [];
-let syncMonitorMinimized = true; // 🆕 Default minimize
+let syncMonitorMinimized = true;
 let lastSyncTime = null;
-
-// LONG PRESS VARS
 let longPressTimer = null;
 let bulkEditTargetDate = null;
+let isTransitioning = false; // 🆕 Cegah klik ganda saat transisi
 
-// ============================================================
-// KONSTANTA
-// ============================================================
 const HARI_LIST = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 const HARI_MAP = {0:'Minggu',1:'Senin',2:'Selasa',3:'Rabu',4:'Kamis',5:'Jumat',6:'Sabtu'};
 const BULAN_SINGKAT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 
-// ============================================================
-// UTILITY FUNCTIONS
-// ============================================================
 function getLocalDateStr(date) {
   date = date || new Date();
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
@@ -462,15 +600,58 @@ function statusToCode(status) {
   }
 }
 
+function statusMatchFilter(status, filter) {
+  if (!filter) return true;
+  if (filter === 'Hadir') return (status === 'Hadir' || status === 'Telat' || status === 'Pulang');
+  if (filter === 'Absen') return (status === 'Absen');
+  if (filter === 'Izin') return (status === 'Izin' || status === 'Sakit' || status === 'Pulang');
+  return false;
+}
+
+function datePassFilter(tgl) {
+  if (rekapFilterDate && tgl !== rekapFilterDate) return false;
+  if (rekapFilterDay !== 'Semua') {
+    const d = parseLocalDate(tgl);
+    if (HARI_MAP[d.getDay()] !== rekapFilterDay) return false;
+  }
+  return true;
+}
+
 // ============================================================
-// SYNC MONITOR
+// 🆕 PAGE TRANSITION HELPER
 // ============================================================
+function transitionPages(hideEl, showEl, direction, callback) {
+  if (isTransitioning) return;
+  isTransitioning = true;
+  
+  const exitClass = direction === 'forward' ? 'page-exit-left' : 'page-exit-right';
+  const enterClass = direction === 'forward' ? 'page-enter-right' : 'page-enter-left';
+  
+  // Animate out
+  hideEl.classList.add(exitClass);
+  
+  setTimeout(() => {
+    hideEl.style.display = 'none';
+    hideEl.classList.remove(exitClass);
+    
+    // Callback (biasanya render konten)
+    if (callback) callback();
+    
+    // Show new page with enter animation
+    showEl.style.display = 'block';
+    showEl.classList.add(enterClass);
+    
+    setTimeout(() => {
+      showEl.classList.remove(enterClass);
+      isTransitioning = false;
+    }, 450);
+  }, 350);
+}
+
 function addSyncLog(type, message) {
   const timestamp = new Date().toLocaleTimeString('id-ID');
   syncLog.unshift({ type, message, timestamp });
   if (syncLog.length > SYNC_LOG_MAX) syncLog.pop();
-  const prefix = {'success':'✅','error':'❌','warn':'⚠️','info':'ℹ️'}[type] || '•';
-  console.log(`[${timestamp}] ${prefix} ${message}`);
   updateSyncMonitorUI();
 }
 
@@ -541,9 +722,6 @@ function minimizeSyncMonitor() {
 function toggleSyncMonitor() { if (syncMonitorMinimized) minimizeSyncMonitor(); }
 function updateLastSyncTime() { lastSyncTime = Date.now(); updateSyncMonitorUI(); }
 
-// ============================================================
-// HYBRID SYNC SYSTEM
-// ============================================================
 function loadFromLocalStorage() {
   try {
     const saved = localStorage.getItem(STORAGE_DATA_KEY);
@@ -560,7 +738,6 @@ function loadFromLocalStorage() {
         counterPerolehan = data.counters.perolehan || 1;
       }
       if (data.localDataVersion) localDataVersion = data.localDataVersion;
-      addSyncLog('info', `📂 Data dimuat dari localStorage (v${localDataVersion})`);
       return true;
     }
   } catch(e) { console.error('[LOCAL] Gagal load:', e); }
@@ -600,7 +777,6 @@ function queueSync() {
     
     if (queue.length > MAX_QUEUE_SIZE) queue.splice(0, queue.length - MAX_QUEUE_SIZE);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(queue));
-    addSyncLog('info', `📦 Item di-queue. Total: ${queue.length}`);
     
     if (!syncInProgress) processSyncQueue();
   } catch(e) { console.error('[QUEUE] Gagal:', e); }
@@ -609,7 +785,6 @@ function queueSync() {
 async function processSyncQueue() {
   if (syncInProgress) return;
   syncInProgress = true;
-  addSyncLog('info', '🔄 Memulai sync...');
   updateSyncMonitorUI();
   
   try {
@@ -621,7 +796,6 @@ async function processSyncQueue() {
     if (!queue || queue.length === 0) { syncInProgress = false; return; }
     
     const latest = queue[queue.length - 1];
-    addSyncLog('info', `📤 Mengirim version ${latest.version} (${queue.length} item)`);
     isLocalUpdate = true;
     
     try {
@@ -632,10 +806,7 @@ async function processSyncQueue() {
         if (snap.exists) {
           const serverData = snap.data();
           const serverVersion = serverData.dataVersion || 0;
-          if (serverVersion > latest.version) {
-            addSyncLog('warn', `⚠️ Server lebih baru (${serverVersion} > ${latest.version}), skip`);
-            return;
-          }
+          if (serverVersion > latest.version) return;
         }
         
         transaction.set(docRef, {
@@ -648,13 +819,10 @@ async function processSyncQueue() {
       
       lastSavedVersion = latest.version;
       updateLastSyncTime();
-      addSyncLog('success', `✅ Sync sukses! Version: ${latest.version}`);
       localStorage.setItem(STORAGE_KEY, '[]');
       
     } catch(e) {
-      addSyncLog('error', `❌ Sync gagal: ${e.message}`);
       if (e.code === 'permission-denied' || e.code === 'unauthenticated') {
-        addSyncLog('error', '🔒 Auth error, queue dihapus');
         localStorage.setItem(STORAGE_KEY, '[]');
       }
     } finally {
@@ -666,15 +834,11 @@ async function processSyncQueue() {
       if (remainingStr) {
         try {
           const remaining = JSON.parse(remainingStr);
-          if (remaining.length > 0) {
-            addSyncLog('info', `⏳ ${remaining.length} item masih di queue, retry 2s`);
-            setTimeout(processSyncQueue, 2000);
-          }
+          if (remaining.length > 0) setTimeout(processSyncQueue, 2000);
         } catch(e) {}
       }
     }
   } catch(e) {
-    addSyncLog('error', `💥 Error: ${e.message}`);
     syncInProgress = false;
     updateSyncMonitorUI();
   }
@@ -687,7 +851,6 @@ async function saveData() {
   
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = setTimeout(() => {
-    renderRekapGlobal();
     renderRekapSimpleList();
     if (currentRekapAbsensiId) renderRekapWeeklyTable();
   }, 100);
@@ -696,30 +859,19 @@ async function saveData() {
 function loadData() {
   const hasLocal = loadFromLocalStorage();
   if (hasLocal) {
-    renderRekapGlobal();
     renderRekapSimpleList();
   }
   
-  addSyncLog('info', '🔌 Menghubungkan ke Firebase...');
-  
   db.collection('app_state').doc('main_data').onSnapshot((doc) => {
-    if (isLocalUpdate || isUserEditing) {
-      addSyncLog('info', '⏭️ Skip snapshot (sedang edit)');
-      return;
-    }
+    if (isLocalUpdate || isUserEditing) return;
     
     if (doc.exists) {
       const d = doc.data();
       const serverTs = d.updatedAt ? (d.updatedAt.toMillis ? d.updatedAt.toMillis() : 0) : 0;
       const serverVersion = d.dataVersion || 0;
       
-      if (serverTs && serverTs <= lastKnownServerTimestamp) {
-        addSyncLog('info', '⏭️ Snapshot lama, skip');
-        return;
-      }
-      
+      if (serverTs && serverTs <= lastKnownServerTimestamp) return;
       if (serverVersion > 0 && serverVersion <= lastSavedVersion) {
-        addSyncLog('info', `⏭️ Snapshot dari save sendiri (v${serverVersion})`);
         lastKnownServerTimestamp = serverTs;
         return;
       }
@@ -736,12 +888,9 @@ function loadData() {
       }
       
       if (hasNewerLocal) {
-        addSyncLog('warn', '⚠️ Data lokal lebih baru, skip server');
         if (!syncInProgress) processSyncQueue();
         return;
       }
-      
-      addSyncLog('success', `📥 Data baru dari server (v${serverVersion})`);
       
       dataList = d.dataList || [];
       absensiProgramList = d.absensiProgramList || [];
@@ -760,30 +909,18 @@ function loadData() {
       saveToLocalStorage();
       
       syncEntri();
-      renderRekapGlobal();
       renderRekapSimpleList();
       if (currentRekapAbsensiId) renderRekapWeeklyTable();
       updateSyncMonitorUI();
     }
-  }, (error) => {
-    addSyncLog('error', `🔌 Firebase error: ${error.message}`);
   });
   
   window.addEventListener('online', () => {
-    addSyncLog('success', '🌐 Koneksi online kembali');
     updateSyncMonitorUI();
     processSyncQueue();
   });
-  
-  window.addEventListener('offline', () => {
-    addSyncLog('warn', '📴 Koneksi offline - data tersimpan lokal');
-    updateSyncMonitorUI();
-  });
 }
 
-// ============================================================
-// SYNC ENTRI
-// ============================================================
 function syncEntri() {
   const todayStr = getTodayStr();
   const todayDate = parseLocalDate(todayStr);
@@ -818,11 +955,8 @@ function syncEntri() {
       
       const entriDate = parseLocalDate(tglStr);
       p.peserta.forEach(pid => {
-        if (entriDate < todayDate) {
-          newEntri.pesertaJoinDate[pid] = todayStr;
-        } else {
-          newEntri.pesertaJoinDate[pid] = tglStr;
-        }
+        if (entriDate < todayDate) newEntri.pesertaJoinDate[pid] = todayStr;
+        else newEntri.pesertaJoinDate[pid] = tglStr;
       });
       
       absensiList.push(newEntri);
@@ -836,9 +970,6 @@ function syncEntri() {
   return created;
 }
 
-// ============================================================
-// STATUS REKAP
-// ============================================================
 function getStatusRekap(entri, userId) {
   if (entri.pesertaJoinDate && entri.pesertaJoinDate[userId]) {
     const joinDate = entri.pesertaJoinDate[userId];
@@ -862,59 +993,9 @@ function getStatusRekap(entri, userId) {
   return 'Belum Hadir';
 }
 
-function countEntriForAbsensi(absensiId) {
-  return absensiList.filter(a => a.absensiProgramId === absensiId).length;
-}
-
-function getTotalStatsForProgram(programId) {
-  const entriList = absensiList.filter(a => a.absensiProgramId === programId);
-  const totalEntri = entriList.length;
-  const totalHadir = entriList.reduce((s, a) => s + (a.hadir || []).filter(h => isStatusHadirValid(h.status)).length, 0);
-  const totalTelat = entriList.reduce((s, a) => s + (a.hadir || []).filter(h => h.status === 'Telat').length, 0);
-  
-  let totalAbsen = 0, totalTidakDihitung = 0;
-  entriList.forEach(a => {
-    a.peserta.forEach(pid => {
-      const status = getStatusRekap(a, pid);
-      if (status === 'Absen') totalAbsen++;
-      if (status === 'Tidak Dihitung') totalTidakDihitung++;
-    });
-  });
-  
-  return { totalEntri, totalHadir, totalTelat, totalAbsen, totalTidakDihitung };
-}
-
 // ============================================================
-// REKAP FUNCTIONS
+// 🎨 RENDER LIST DENGAN FLOAT-IN ANIMATION
 // ============================================================
-function renderRekapGlobal() {
-  const totalAbsensi = absensiProgramList.length;
-  const totalEntri = absensiList.length;
-  let totalHadir = 0, totalAbsen = 0, totalTidakDihitung = 0;
-  
-  absensiList.forEach(a => {
-    a.peserta.forEach(pid => {
-      const status = getStatusRekap(a, pid);
-      if (isStatusHadirValid(status)) totalHadir++;
-      if (status === 'Absen') totalAbsen++;
-      if (status === 'Tidak Dihitung') totalTidakDihitung++;
-    });
-  });
-  
-  const totalSlot = absensiList.reduce((s, a) => s + a.peserta.length, 0);
-  const totalSlotDihitung = totalSlot - totalTidakDihitung;
-  const avg = totalSlotDihitung ? Math.round(totalHadir / totalSlotDihitung * 100) : 0;
-  
-  document.getElementById('rekapSummary').innerHTML = 
-    '<div class="summary-card"><div class="s-value">' + dataList.length + '</div><div class="s-label">Total Peserta</div></div>' +
-    '<div class="summary-card"><div class="s-value">' + totalAbsensi + '</div><div class="s-label">Total Absensi</div></div>' +
-    '<div class="summary-card"><div class="s-value">' + totalEntri + '</div><div class="s-label">Total Entri</div></div>' +
-    '<div class="summary-card"><div class="s-value green">' + totalHadir + '</div><div class="s-label">Total Hadir</div></div>' +
-    '<div class="summary-card"><div class="s-value red">' + totalAbsen + '</div><div class="s-label">Total Absen</div></div>' +
-    (totalTidakDihitung > 0 ? '<div class="summary-card"><div class="s-value cyan">' + totalTidakDihitung + '</div><div class="s-label">Tidak Dihitung</div></div>' : '') +
-    '<div class="summary-card"><div class="s-value orange">' + avg + '%</div><div class="s-label">Rata-rata</div></div>';
-}
-
 function renderRekapSimpleList() {
   const el = document.getElementById('rekapSimpleList');
   document.getElementById('rekapListView').style.display = 'block';
@@ -925,20 +1006,22 @@ function renderRekapSimpleList() {
     return;
   }
   
-  el.innerHTML = absensiProgramList.map(p => {
-    const entriCount = countEntriForAbsensi(p.id);
-    const stats = getTotalStatsForProgram(p.id);
-    const totalSlot = entriCount * p.peserta.length;
-    const pct = totalSlot ? Math.round(stats.totalHadir / totalSlot * 100) : 0;
-    
-    return '<button type="button" class="rekap-simple-card" onclick="bukaRekapDetail(\'' + p.id + '\')">' +
-      '<span>' + esc(p.nama) + ' <span class="badge badge-success">' + pct + '%</span></span>' +
-      '<span class="entri-info">' + entriCount + ' entri • ' + p.peserta.length + ' peserta</span>' +
+  el.innerHTML = absensiProgramList.map((p, idx) => {
+    // Stagger delay: tiap kartu muncul 60ms setelah sebelumnya
+    const delay = (idx * 0.06).toFixed(2);
+    return '<button type="button" class="rekap-simple-card" style="animation-delay:' + delay + 's" onclick="bukaRekapDetail(\'' + p.id + '\')">' +
+      '<span>' + esc(p.nama) + '</span>' +
+      '<span class="arrow-icon">→</span>' +
     '</button>';
   }).join('');
 }
 
+// ============================================================
+// 🎬 BUKA DETAIL DENGAN PAGE TRANSITION
+// ============================================================
 function bukaRekapDetail(programId) {
+  if (isTransitioning) return;
+  
   currentRekapAbsensiId = programId;
   rekapCurrentFilter = null;
   rekapFilterDate = null;
@@ -947,14 +1030,9 @@ function bukaRekapDetail(programId) {
   const program = absensiProgramList.find(p => p.id === programId);
   if (!program) return;
   
-  document.getElementById('rekapListView').style.display = 'none';
-  document.getElementById('rekapDetailView').style.display = 'block';
   document.getElementById('rekapDetailTitle').textContent = program.nama;
-  
-  const entriList = absensiList.filter(a => a.absensiProgramId === programId);
-  const dibuatText = program.tanggalDibuat ? formatTanggalShort(program.tanggalDibuat) : '-';
   document.getElementById('rekapDetailSub').textContent = 
-    'Dibuat: ' + dibuatText + ' • ' + entriList.length + ' entri • Hari: ' + program.hariWajib.join(', ') + 
+    '📅 Hari: ' + program.hariWajib.join(', ') + 
     ' • ⏰ ' + (program.waktuMulai || '00:00') + ' - ' + (program.waktuSelesai || '23:59');
   
   const today = new Date();
@@ -964,16 +1042,42 @@ function bukaRekapDetail(programId) {
   
   updateFilterButtonStates();
   renderRekapWeeklyTable();
+  
+  // 🎬 Animasi transisi: list keluar ke kiri, detail masuk dari kanan
+  const listView = document.getElementById('rekapListView');
+  const detailView = document.getElementById('rekapDetailView');
+  const header = document.getElementById('mainHeader');
+  
+  transitionPages(listView, detailView, 'forward', () => {
+    // Header ikut beranimasi
+    header.classList.add('header-animate-in');
+    setTimeout(() => header.classList.remove('header-animate-in'), 500);
+  });
 }
 
+// ============================================================
+// 🎬 KEMBALI KE LIST DENGAN PAGE TRANSITION
+// ============================================================
 function kembaliKeListRekap() {
-  document.getElementById('rekapListView').style.display = 'block';
-  document.getElementById('rekapDetailView').style.display = 'none';
+  if (isTransitioning) return;
+  
+  const listView = document.getElementById('rekapListView');
+  const detailView = document.getElementById('rekapDetailView');
+  const header = document.getElementById('mainHeader');
+  
   currentRekapAbsensiId = null;
   rekapCurrentFilter = null;
   rekapFilterDate = null;
   rekapFilterDay = 'Semua';
+  
+  // Render ulang list (dengan animasi float-in baru)
   renderRekapSimpleList();
+  
+  // 🎬 Animasi transisi: detail keluar ke kanan, list masuk dari kiri
+  transitionPages(detailView, listView, 'backward', () => {
+    header.classList.add('header-animate-in');
+    setTimeout(() => header.classList.remove('header-animate-in'), 500);
+  });
 }
 
 function geserTanggalRekap(offset) {
@@ -982,9 +1086,6 @@ function geserTanggalRekap(offset) {
   renderRekapWeeklyTable();
 }
 
-// ============================================================
-// 🆕 FILTER LANJUTAN (TANGGAL / HARI)
-// ============================================================
 function openFilterDateModal(status) {
   document.getElementById('filterTargetStatusDisplay').textContent = status;
   document.getElementById('inputFilterDate').value = rekapFilterDate || '';
@@ -1007,11 +1108,10 @@ function applyDateFilter() {
   rekapFilterDate = dateVal || null;
   rekapFilterDay = dayVal || 'Semua';
   
-  // Jika tanggal spesifik dipilih, geser view agar tanggal tersebut terlihat
   if (rekapFilterDate) {
     const targetDate = parseLocalDate(rekapFilterDate);
     rekapWeekStart = new Date(targetDate);
-    rekapWeekStart.setDate(rekapWeekStart.getDate() - 3); // Pusatkan tanggal di tengah view
+    rekapWeekStart.setDate(rekapWeekStart.getDate() - 3);
   }
   
   closeFilterDateModal();
@@ -1038,13 +1138,10 @@ function updateFilterButtonStates() {
   else if (rekapCurrentFilter === 'Izin') document.getElementById('filterIzinBtn').classList.add('active-filter');
 }
 
-// ============================================================
-// 🆕 LONG PRESS UNTUK BULK EDIT
-// ============================================================
 function startLongPress(tgl) {
   longPressTimer = setTimeout(() => {
     openBulkEditModal(tgl);
-  }, 600); // 600ms hold
+  }, 600);
 }
 
 function cancelLongPress() {
@@ -1059,7 +1156,6 @@ function openBulkEditModal(tgl) {
   document.getElementById('bulkTargetDate').textContent = formatTanggal(tgl);
   document.getElementById('bulkWaktu').value = new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
   
-  // Reset radio
   document.querySelectorAll('input[name="bulkStatus"]').forEach(r => r.checked = false);
   document.querySelectorAll('#bulkStatusOptions .status-option').forEach(opt => opt.classList.remove('selected'));
   
@@ -1104,9 +1200,7 @@ function saveBulkEdit() {
   let count = 0;
   
   program.peserta.forEach(pid => {
-    // Hapus data lama
     entri.hadir = (entri.hadir || []).filter(h => h.id !== pid);
-    // Tambah data baru
     let waktuFinal = '-';
     if (status === 'Hadir' || status === 'Telat') waktuFinal = waktu;
     
@@ -1124,9 +1218,6 @@ function saveBulkEdit() {
   showToast(`✅ ${count} peserta berhasil diupdate ke status ${status}`);
 }
 
-// ============================================================
-// RENDER TABEL REKAP
-// ============================================================
 function renderRekapWeeklyTable() {
   if (!currentRekapAbsensiId) return;
   const program = absensiProgramList.find(p => p.id === currentRekapAbsensiId);
@@ -1140,24 +1231,6 @@ function renderRekapWeeklyTable() {
     d.setDate(d.getDate() + i);
     tanggalList.push(getLocalDateStr(d));
   }
-  
-  const dateInfoEl = document.getElementById('rekapDateInfo');
-  const startStr = tanggalList[0];
-  const endStr = tanggalList[tanggalList.length - 1];
-  const isTodayInRange = tanggalList.includes(todayStr);
-  
-  let filterLabel = '';
-  if (rekapCurrentFilter) {
-    let fText = rekapCurrentFilter;
-    if (rekapFilterDate) fText += ` pada ${formatTanggalShort(rekapFilterDate)}`;
-    if (rekapFilterDay !== 'Semua') fText += ` (Hari ${rekapFilterDay})`;
-    filterLabel = '🔍 Filter Aktif: ' + fText;
-  }
-  
-  dateInfoEl.innerHTML = 
-    '<span>📅</span><span>Rentang: <span class="rdi-range">' + formatTanggalShort(startStr) + ' — ' + formatTanggalShort(endStr) + '</span></span>' +
-    (isTodayInRange ? '<span class="rdi-today">📍 Hari Ini</span>' : '') +
-    (filterLabel ? '<span class="rdi-filter-active">' + filterLabel + '</span>' : '');
   
   let theadHtml = '<tr><th>Nama Peserta</th>';
   tanggalList.forEach(tgl => {
@@ -1175,10 +1248,11 @@ function renderRekapWeeklyTable() {
   document.getElementById('rekapWeeklyThead').innerHTML = theadHtml;
   
   let tbodyHtml = '';
+  let matchCount = 0;
+  
   if (pesertaList.length === 0) {
     tbodyHtml = '<tr><td colspan="' + (rekapWeekDays + 2) + '" style="text-align:center;padding:36px;">Tidak ada peserta.</td></tr>';
   } else {
-    let matchCount = 0;
     pesertaList.forEach(u => {
       let rowHasMatch = false;
       let rowCells = '<td>' + esc(u.nama) + '</td>';
@@ -1186,49 +1260,25 @@ function renderRekapWeeklyTable() {
       tanggalList.forEach(tgl => {
         const entri = absensiList.find(a => a.absensiProgramId === currentRekapAbsensiId && a.tanggal === tgl);
         
-        // 🆕 Cek apakah tanggal ini harus di-skip berdasarkan filter
-        let skipDate = false;
-        if (rekapFilterDate && tgl !== rekapFilterDate) skipDate = true;
-        if (rekapFilterDay !== 'Semua') {
-          const d = parseLocalDate(tgl);
-          if (HARI_MAP[d.getDay()] !== rekapFilterDay) skipDate = true;
-        }
+        const passDateFilter = datePassFilter(tgl);
         
-        if (!entri || skipDate) {
-          if (skipDate) {
-            rowCells += '<td class="status-cell-weekly filtered-out">-</td>';
-          } else if (!rekapCurrentFilter) {
-            rowCells += '<td class="status-cell-weekly belum">-</td>';
-          } else {
-            rowCells += '<td class="status-cell-weekly filtered-out">-</td>';
-          }
+        if (!entri || !passDateFilter) {
+          rowCells += '<td class="status-cell-weekly" style="color:rgba(255,255,255,.1);">-</td>';
         } else {
           const status = getStatusRekap(entri, u.id);
           
           if (status === 'Tidak Dihitung') {
-            if (!rekapCurrentFilter) {
-              rowCells += '<td class="status-cell-weekly tidak-dihitung" title="Belum bergabung">⊘</td>';
-            } else {
-              rowCells += '<td class="status-cell-weekly filtered-out">-</td>';
-            }
+            rowCells += '<td class="status-cell-weekly" style="color:rgba(255,255,255,.1);">-</td>';
             return;
           }
           
-          const code = statusToCode(status);
-          
-          if (rekapCurrentFilter) {
-            let matchFilter = false;
-            if (rekapCurrentFilter === 'Hadir') matchFilter = (status === 'Hadir' || status === 'Telat' || status === 'Pulang');
-            else if (rekapCurrentFilter === 'Absen') matchFilter = (status === 'Absen');
-            else if (rekapCurrentFilter === 'Izin') matchFilter = (status === 'Izin' || status === 'Sakit' || status === 'Pulang');
-            
-            if (!matchFilter) {
-              rowCells += '<td class="status-cell-weekly filtered-out">-</td>';
-              return;
-            }
-            rowHasMatch = true;
+          if (rekapCurrentFilter && !statusMatchFilter(status, rekapCurrentFilter)) {
+            rowCells += '<td class="status-cell-weekly" style="color:rgba(255,255,255,.1);">-</td>';
+            return;
           }
           
+          rowHasMatch = true;
+          const code = statusToCode(status);
           rowCells += `<td class="status-cell-weekly ${code}" title="${formatTanggal(tgl)}: ${status}" 
             onclick="quickEditStatusFromWeekly('${entri.id}','${u.id}')">${code}</td>`;
         }
@@ -1237,11 +1287,11 @@ function renderRekapWeeklyTable() {
       rowCells += '<td><button class="detail-btn-weekly" onclick="lihatDetailPerTanggal(\'' + program.id + '\',\'' + u.id + '\')">Detail</button></td>';
       
       if (rekapCurrentFilter && !rowHasMatch) {
-        tbodyHtml += '<tr style="opacity:0.3;">' + rowCells + '</tr>';
-      } else {
-        tbodyHtml += '<tr>' + rowCells + '</tr>';
-        if (rekapCurrentFilter) matchCount++;
+        return;
       }
+      
+      tbodyHtml += '<tr>' + rowCells + '</tr>';
+      if (rekapCurrentFilter) matchCount++;
     });
     
     if (rekapCurrentFilter && pesertaList.length > 0) {
@@ -1250,7 +1300,11 @@ function renderRekapWeeklyTable() {
       if (rekapFilterDate) detailFilter += ` pada ${formatTanggalShort(rekapFilterDate)}`;
       if (rekapFilterDay !== 'Semua') detailFilter += ` (Hari ${rekapFilterDay})`;
       
-      tbodyHtml = '<tr><td colspan="' + (rekapWeekDays + 2) + '" style="text-align:center;padding:10px;background:rgba(74,144,226,.1);color:#a8c5ff;font-size:13px;font-weight:600;">🔍 Menampilkan <b>' + matchCount + ' peserta</b> dengan status <b>' + detailFilter + '</b></td></tr>' + tbodyHtml;
+      if (matchCount === 0) {
+        tbodyHtml = '<tr><td colspan="' + (rekapWeekDays + 2) + '" style="text-align:center;padding:30px;background:rgba(240,173,78,.1);color:#ffd89a;font-size:14px;font-weight:600;">⚠️ Tidak ada peserta dengan status <b>' + detailFilter + '</b></td></tr>';
+      } else {
+        tbodyHtml = '<tr><td colspan="' + (rekapWeekDays + 2) + '" style="text-align:center;padding:10px;background:rgba(74,144,226,.1);color:#a8c5ff;font-size:13px;font-weight:600;">🔍 Menampilkan <b>' + matchCount + ' peserta</b> dengan status <b>' + detailFilter + '</b></td></tr>' + tbodyHtml;
+      }
     }
   }
   
@@ -1259,7 +1313,6 @@ function renderRekapWeeklyTable() {
 
 function quickEditStatusFromWeekly(entriId, userId) {
   openEditStatusModal(entriId, userId);
-  // Override close function to refresh table
   window.tempCloseEdit = closeEditStatusModal;
   closeEditStatusModal = function() {
     document.getElementById('editStatusModal').classList.remove('show');
@@ -1271,9 +1324,6 @@ function quickEditStatusFromWeekly(entriId, userId) {
   };
 }
 
-// ============================================================
-// 🆕 DOWNLOAD EXCEL TERFILTER
-// ============================================================
 function downloadRekapWeekly() {
   if (!currentRekapAbsensiId) return;
   const program = absensiProgramList.find(p => p.id === currentRekapAbsensiId);
@@ -1281,7 +1331,6 @@ function downloadRekapWeekly() {
   
   const pesertaList = program.peserta.map(pid => dataList.find(u => u.id === pid)).filter(Boolean);
   
-  // 🆕 Buat daftar tanggal untuk export berdasarkan filter aktif
   let exportTanggalList = [];
   for (let i = 0; i < rekapWeekDays; i++) {
     const d = new Date(rekapWeekStart);
@@ -1300,7 +1349,27 @@ function downloadRekapWeekly() {
   }
   
   const rows = [];
+  let filteredPesertaCount = 0;
+  
   pesertaList.forEach(u => {
+    let userMatchFilter = !rekapCurrentFilter;
+    
+    if (rekapCurrentFilter) {
+      for (let tgl of exportTanggalList) {
+        const entri = absensiList.find(a => a.absensiProgramId === currentRekapAbsensiId && a.tanggal === tgl);
+        if (entri) {
+          const status = getStatusRekap(entri, u.id);
+          if (status !== 'Tidak Dihitung' && statusMatchFilter(status, rekapCurrentFilter)) {
+            userMatchFilter = true;
+            break;
+          }
+        }
+      }
+    }
+    
+    if (!userMatchFilter) return;
+    
+    filteredPesertaCount++;
     const row = { 'Nama': u.nama, 'Jenjang/Kelas': u.jenjang || '-' };
     exportTanggalList.forEach(tgl => {
       const entri = absensiList.find(a => a.absensiProgramId === currentRekapAbsensiId && a.tanggal === tgl);
@@ -1314,12 +1383,16 @@ function downloadRekapWeekly() {
     rows.push(row);
   });
   
-  if (rows.length === 0) { showToast('⚠️ Tidak ada data untuk diunduh', '#f0ad4e'); return; }
+  if (rows.length === 0) { 
+    showToast('⚠️ Tidak ada data yang cocok dengan filter untuk diunduh', '#f0ad4e'); 
+    return; 
+  }
   
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Rekap');
   
   let fileName = 'rekap_' + program.nama.replace(/[^a-z0-9]/gi, '_');
+  if (rekapCurrentFilter) fileName += '_filter_' + rekapCurrentFilter;
   if (exportTanggalList.length > 0) {
     fileName += '_' + exportTanggalList[0];
     if (exportTanggalList.length > 1) fileName += '_sd_' + exportTanggalList[exportTanggalList.length - 1];
@@ -1327,12 +1400,9 @@ function downloadRekapWeekly() {
   fileName += '.xlsx';
   
   XLSX.writeFile(wb, fileName);
-  showToast('⬇ Download berhasil! (' + exportTanggalList.length + ' kolom)', '#28a745');
+  showToast(`⬇ Download berhasil! (${filteredPesertaCount} peserta × ${exportTanggalList.length} kolom)`, '#28a745');
 }
 
-// ============================================================
-// DETAIL PER TANGGAL
-// ============================================================
 function lihatDetailPerTanggal(programId, userId) {
   const program = absensiProgramList.find(p => p.id === programId);
   const user = dataList.find(u => u.id === userId);
@@ -1409,9 +1479,6 @@ document.getElementById('detailTanggalModal').addEventListener('click', e => {
   if (e.target.id === 'detailTanggalModal') closeDetailTanggal();
 });
 
-// ============================================================
-// EDIT STATUS MODAL (SATUAN)
-// ============================================================
 function openEditStatusModal(entriId, userId) {
   const entri = absensiList.find(a => a.id === entriId);
   const user = dataList.find(u => u.id === userId);
@@ -1488,9 +1555,6 @@ document.getElementById('editStatusModal').addEventListener('click', e => {
   if (e.target.id === 'editStatusModal') closeEditStatusModal();
 });
 
-// ============================================================
-// KEYBOARD SHORTCUTS
-// ============================================================
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (document.getElementById('editStatusModal').classList.contains('show')) closeEditStatusModal();
@@ -1499,9 +1563,6 @@ document.addEventListener('keydown', e => {
   if (document.getElementById('bulkEditModal').classList.contains('show')) closeBulkEditModal();
 });
 
-// ============================================================
-// INIT
-// ============================================================
 loadData();
 syncEntri();
 addSyncLog('info', '🚀 Panel Rekap dimulai');
@@ -1513,15 +1574,10 @@ setTimeout(() => {
   if (queueStr) {
     try {
       const queue = JSON.parse(queueStr);
-      if (queue.length > 0) {
-        addSyncLog('warn', `🔄 ${queue.length} item pending dari sesi sebelumnya`);
-        processSyncQueue();
-      }
+      if (queue.length > 0) processSyncQueue();
     } catch(e) {}
   }
 }, 1000);
-
-console.log('[INIT] ✅ Panel Rekap dimuat. Tanggal:', getTodayStr(), '| Hari:', getTodayHari());
 </script>
 </body>
 </html>
