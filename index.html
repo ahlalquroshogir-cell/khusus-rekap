@@ -113,7 +113,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .rekap-filter-btn.download-btn{background:linear-gradient(135deg,rgba(23,162,184,.7) 0%,rgba(19,132,150,.6) 100%);border-color:rgba(23,162,184,.5)}
 .rekap-filter-btn.active-filter{box-shadow:0 0 0 3px rgba(255,255,255,.3);transform:translateY(-2px)}
 
-/* 🆕 SEARCH TOOLBAR UNTUK REKAP */
 .rekap-search-toolbar {
   display: flex;
   gap: 10px;
@@ -252,7 +251,6 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 </div>
 </div>
 
-<!-- 🆕 SEARCH & FILTER TOOLBAR -->
 <div class="rekap-search-toolbar">
   <div class="rekap-search-input-wrap">
     <input type="text" id="rekapSearchNama" placeholder="Cari nama peserta..." oninput="renderRekapWeeklyTable()">
@@ -477,7 +475,6 @@ function parseTime(timeStr) {
 }
 function isStatusHadirValid(status) { return status === 'Hadir' || status === 'Telat' || status === 'Pulang'; }
 
-// 🆕 NORMALISASI STATUS: "Terlalu Awal" dianggap "Hadir", "Belum Hadir" dan masa depan menjadi "-"
 function statusToCode(status) {
   const normalizedStatus = status === 'Terlalu Awal' ? 'Hadir' : status;
   switch(normalizedStatus) {
@@ -485,7 +482,7 @@ function statusToCode(status) {
     case 'Izin': return 'I'; case 'Pulang': return 'P'; case 'Telat': return 'T';
     case 'Terlambat': return 'A';
     case 'Belum Hadir': return '-'; case 'Tidak Dihitung': return '⊘';
-    default: return '-'; // Default ke '-' agar tidak muncul "A" prematur di panel wali
+    default: return '-';
   }
 }
 
@@ -629,7 +626,6 @@ function syncEntri() {
   return created;
 }
 
-// 🆕 LOGIKA STATUS DIPERBARUI: Masa depan = '-', Hari ini belum selesai = '-'
 function getStatusRekap(entri, userId) {
   const program = absensiProgramList.find(p => p.id === entri.absensiProgramId);
   if (program && program.peserta) {
@@ -649,18 +645,15 @@ function getStatusRekap(entri, userId) {
   const entriDate = parseLocalDate(entri.tanggal);
   const todayDate = parseLocalDate(todayStr);
   
-  // 🆕 Jika tanggal entri di masa depan, kembalikan '-' agar tidak muncul "Absen" di panel wali
   if (entriDate > todayDate) return '-';
-  
   if (entriDate < todayDate) return 'Absen';
   
-  // Untuk hari ini: jika waktu belum selesai, kembalikan '-' (Belum Hadir)
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const selesai = entri.waktuSelesai ? parseTime(entri.waktuSelesai) : 2359;
   if (nowMinutes > selesai) return 'Absen';
   
-  return 'Belum Hadir'; // Akan dirender sebagai '-' oleh statusToCode
+  return 'Belum Hadir';
 }
 
 function transitionPages(hideEl, showEl, direction, callback) {
@@ -694,7 +687,6 @@ function renderRekapSimpleList() {
   }).join('');
 }
 
-// 🆕 UPDATE FILTER JENJANG SAAT BUKA DETAIL
 function updateRekapJenjangFilter() {
   const program = absensiProgramList.find(p => p.id === currentRekapAbsensiId);
   if (!program) return;
@@ -711,7 +703,6 @@ function bukaRekapDetail(programId) {
   currentRekapAbsensiId = programId;
   rekapCurrentFilter = null; rekapFilterDate = null; rekapFilterDay = 'Semua';
   
-  // Reset search
   const searchInput = document.getElementById('rekapSearchNama');
   if (searchInput) searchInput.value = '';
   
@@ -764,7 +755,7 @@ function updateFilterButtonStates() {
   else if (rekapCurrentFilter === 'Izin') document.getElementById('filterIzinBtn').classList.add('active-filter');
 }
 
-// 🆕 RENDER DENGAN FILTER PENCARIAN
+// 🆕 PERBAIKAN: Biarkan sel dengan status '-' (Belum Hadir) tetap bisa diklik agar admin bisa mengisinya manual
 function renderRekapWeeklyTable() {
   if (!currentRekapAbsensiId) return;
   const program = absensiProgramList.find(p => p.id === currentRekapAbsensiId);
@@ -775,11 +766,9 @@ function renderRekapWeeklyTable() {
     return dataList.find(u => u.id === pid);
   }).filter(Boolean);
   
-  // 🆕 Ambil nilai search
   const searchNama = norm(document.getElementById('rekapSearchNama')?.value || '');
   const filterJenjang = document.getElementById('rekapFilterJenjang')?.value || '';
   
-  // 🆕 Filter peserta berdasarkan nama dan kelas
   const filteredPeserta = pesertaList.filter(u => {
     const matchNama = !searchNama || norm(u.nama).includes(searchNama);
     const matchJenjang = !filterJenjang || u.jenjang === filterJenjang;
@@ -828,17 +817,21 @@ function renderRekapWeeklyTable() {
           rowCells += '<td class="status-cell-weekly" style="color:rgba(255,255,255,.1);">-</td>';
         } else {
           const status = getStatusRekap(entri, u.id);
-          if (status === 'Tidak Dihitung' || status === '-') {
+          
+          // Hanya "Tidak Dihitung" yang benar-benar dikunci (tidak bisa diklik)
+          if (status === 'Tidak Dihitung') {
             rowCells += '<td class="status-cell-weekly" style="color:rgba(255,255,255,.1);">-</td>';
-            return;
+          } else {
+            if (rekapCurrentFilter && !statusMatchFilter(status, rekapCurrentFilter)) {
+              rowCells += '<td class="status-cell-weekly" style="color:rgba(255,255,255,.1);">-</td>';
+              return;
+            }
+            rowHasMatch = true;
+            const code = statusToCode(status);
+            // Tambahkan tooltip khusus untuk status '-' agar admin tahu bisa diklik untuk isi manual
+            const tooltip = status === 'Belum Hadir' ? 'Belum Hadir (Klik untuk isi manual)' : status;
+            rowCells += `<td class="status-cell-weekly ${code}" title="${formatTanggal(tgl)}: ${tooltip}" onclick="quickEditStatusFromWeekly('${entri.id}','${u.id}')">${code}</td>`;
           }
-          if (rekapCurrentFilter && !statusMatchFilter(status, rekapCurrentFilter)) {
-            rowCells += '<td class="status-cell-weekly" style="color:rgba(255,255,255,.1);">-</td>';
-            return;
-          }
-          rowHasMatch = true;
-          const code = statusToCode(status);
-          rowCells += `<td class="status-cell-weekly ${code}" title="${formatTanggal(tgl)}: ${status}" onclick="quickEditStatusFromWeekly('${entri.id}','${u.id}')">${code}</td>`;
         }
       });
       
@@ -896,7 +889,7 @@ function downloadRekapWeekly() {
         const entri = absensiList.find(a => a.absensiProgramId === currentRekapAbsensiId && a.tanggal === tgl);
         if (entri) {
           const status = getStatusRekap(entri, u.id);
-          if (status !== 'Tidak Dihitung' && status !== '-' && statusMatchFilter(status, rekapCurrentFilter)) {
+          if (status !== 'Tidak Dihitung' && status !== '-' && status !== 'Belum Hadir' && statusMatchFilter(status, rekapCurrentFilter)) {
             userMatchFilter = true; break;
           }
         }
@@ -911,7 +904,7 @@ function downloadRekapWeekly() {
       if (!entri) { row[tgl] = '-'; } 
       else {
         const status = getStatusRekap(entri, u.id);
-        row[tgl] = (status === 'Tidak Dihitung' || status === '-') ? '-' : statusToCode(status);
+        row[tgl] = (status === 'Tidak Dihitung' || status === 'Belum Hadir' || status === '-') ? '-' : statusToCode(status);
       }
     });
     rows.push(row);
