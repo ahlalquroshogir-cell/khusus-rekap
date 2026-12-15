@@ -113,6 +113,61 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .rekap-filter-btn.download-btn{background:linear-gradient(135deg,rgba(23,162,184,.7) 0%,rgba(19,132,150,.6) 100%);border-color:rgba(23,162,184,.5)}
 .rekap-filter-btn.active-filter{box-shadow:0 0 0 3px rgba(255,255,255,.3);transform:translateY(-2px)}
 
+/* 🆕 SEARCH TOOLBAR UNTUK REKAP */
+.rekap-search-toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  padding: 14px;
+  background: rgba(255,255,255,.04);
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.1);
+  align-items: center;
+}
+.rekap-search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+.rekap-search-input-wrap::before {
+  content: '🔍';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.rekap-search-input-wrap input {
+  width: 100%;
+  padding: 10px 14px 10px 36px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 10px;
+  font-size: 13px;
+  color: #fff;
+  transition: all 0.2s;
+}
+.rekap-search-input-wrap input:focus {
+  outline: none;
+  background: rgba(255,255,255,.12);
+  border-color: rgba(74, 144, 226, 0.6);
+  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.15);
+}
+.rekap-filter-select {
+  padding: 10px 14px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 10px;
+  font-size: 13px;
+  color: #fff;
+  min-width: 150px;
+  cursor: pointer;
+}
+.rekap-filter-select option { background: #1a2340; color: #fff; }
+
 .rekap-weekly-table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;background:rgba(255,255,255,.04);border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
 .rekap-weekly-table th,.rekap-weekly-table td{padding:14px 12px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08)}
 .rekap-weekly-table thead th{background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:13px;cursor:pointer;user-select:none}
@@ -171,7 +226,7 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .sync-log-entry:last-child{border-bottom:none}
 .sync-log-entry.success{color:#a8f0b8} .sync-log-entry.error{color:#ff9a97} .sync-log-entry.warn{color:#ffd89a} .sync-log-entry.info{color:#a8c5ff}
 
-@media (max-width:900px){.container{padding:16px 18px 40px}.rekap-weekly-table{font-size:12px}.rekap-weekly-table th,.rekap-weekly-table td{padding:10px 6px}}
+@media (max-width:900px){.container{padding:16px 18px 40px}.rekap-weekly-table{font-size:12px}.rekap-weekly-table th,.rekap-weekly-table td{padding:10px 6px}.rekap-search-toolbar{flex-direction:column;align-items:stretch}.rekap-search-input-wrap, .rekap-filter-select{min-width:100%}}
 </style>
 </head>
 <body>
@@ -196,6 +251,17 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 <div class="rk-sub" id="rekapDetailSub">-</div>
 </div>
 </div>
+
+<!-- 🆕 SEARCH & FILTER TOOLBAR -->
+<div class="rekap-search-toolbar">
+  <div class="rekap-search-input-wrap">
+    <input type="text" id="rekapSearchNama" placeholder="Cari nama peserta..." oninput="renderRekapWeeklyTable()">
+  </div>
+  <select class="rekap-filter-select" id="rekapFilterJenjang" onchange="renderRekapWeeklyTable()">
+    <option value="">Semua Kelas</option>
+  </select>
+</div>
+
 <div class="rekap-filter-bar" id="rekapFilterBar">
 <button type="button" class="rekap-filter-btn hadir-btn" onclick="openFilterDateModal('Hadir')" id="filterHadirBtn">✅ Hadir</button>
 <button type="button" class="rekap-filter-btn absen-btn" onclick="openFilterDateModal('Absen')" id="filterAbsenBtn">❌ Absen</button>
@@ -411,7 +477,7 @@ function parseTime(timeStr) {
 }
 function isStatusHadirValid(status) { return status === 'Hadir' || status === 'Telat' || status === 'Pulang'; }
 
-// 🆕 NORMALISASI STATUS: "Terlalu Awal" dianggap sebagai "Hadir" agar konsisten dengan panel scan terbaru
+// 🆕 NORMALISASI STATUS: "Terlalu Awal" dianggap "Hadir", "Belum Hadir" dan masa depan menjadi "-"
 function statusToCode(status) {
   const normalizedStatus = status === 'Terlalu Awal' ? 'Hadir' : status;
   switch(normalizedStatus) {
@@ -419,13 +485,12 @@ function statusToCode(status) {
     case 'Izin': return 'I'; case 'Pulang': return 'P'; case 'Telat': return 'T';
     case 'Terlambat': return 'A';
     case 'Belum Hadir': return '-'; case 'Tidak Dihitung': return '⊘';
-    default: return 'A';
+    default: return '-'; // Default ke '-' agar tidak muncul "A" prematur di panel wali
   }
 }
 
 function statusMatchFilter(status, filter) {
   if (!filter) return true;
-  // 🆕 Normalisasi juga diterapkan di sini
   const normalizedStatus = status === 'Terlalu Awal' ? 'Hadir' : status;
   if (filter === 'Hadir') return (normalizedStatus === 'Hadir' || normalizedStatus === 'Telat' || normalizedStatus === 'Pulang');
   if (filter === 'Absen') return (normalizedStatus === 'Absen');
@@ -564,7 +629,7 @@ function syncEntri() {
   return created;
 }
 
-// 🆕 NORMALISASI STATUS DI FUNGSI UTAMA
+// 🆕 LOGIKA STATUS DIPERBARUI: Masa depan = '-', Hari ini belum selesai = '-'
 function getStatusRekap(entri, userId) {
   const program = absensiProgramList.find(p => p.id === entri.absensiProgramId);
   if (program && program.peserta) {
@@ -577,7 +642,6 @@ function getStatusRekap(entri, userId) {
   
   const h = (entri.hadir || []).find(x => x.id === userId);
   if (h) {
-    // 🆕 Jika status di database adalah "Terlalu Awal", kembalikan sebagai "Hadir"
     return h.status === 'Terlalu Awal' ? 'Hadir' : h.status;
   }
   
@@ -585,14 +649,18 @@ function getStatusRekap(entri, userId) {
   const entriDate = parseLocalDate(entri.tanggal);
   const todayDate = parseLocalDate(todayStr);
   
+  // 🆕 Jika tanggal entri di masa depan, kembalikan '-' agar tidak muncul "Absen" di panel wali
+  if (entriDate > todayDate) return '-';
+  
   if (entriDate < todayDate) return 'Absen';
   
+  // Untuk hari ini: jika waktu belum selesai, kembalikan '-' (Belum Hadir)
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const selesai = entri.waktuSelesai ? parseTime(entri.waktuSelesai) : 2359;
   if (nowMinutes > selesai) return 'Absen';
   
-  return 'Belum Hadir';
+  return 'Belum Hadir'; // Akan dirender sebagai '-' oleh statusToCode
 }
 
 function transitionPages(hideEl, showEl, direction, callback) {
@@ -626,10 +694,27 @@ function renderRekapSimpleList() {
   }).join('');
 }
 
+// 🆕 UPDATE FILTER JENJANG SAAT BUKA DETAIL
+function updateRekapJenjangFilter() {
+  const program = absensiProgramList.find(p => p.id === currentRekapAbsensiId);
+  if (!program) return;
+  const select = document.getElementById('rekapFilterJenjang');
+  const pesertaIds = (program.peserta || []).map(p => getPesertaId(p));
+  const jenjangs = [...new Set(dataList.filter(u => pesertaIds.includes(u.id)).map(u => u.jenjang).filter(Boolean))].sort();
+  const currentVal = select.value;
+  select.innerHTML = '<option value="">Semua Kelas</option>' + jenjangs.map(j => `<option value="${esc(j)}">${esc(j)}</option>`).join('');
+  select.value = currentVal;
+}
+
 function bukaRekapDetail(programId) {
   if (isTransitioning) return;
   currentRekapAbsensiId = programId;
   rekapCurrentFilter = null; rekapFilterDate = null; rekapFilterDay = 'Semua';
+  
+  // Reset search
+  const searchInput = document.getElementById('rekapSearchNama');
+  if (searchInput) searchInput.value = '';
+  
   const program = absensiProgramList.find(p => p.id === programId);
   if (!program) return;
   
@@ -640,6 +725,7 @@ function bukaRekapDetail(programId) {
   rekapWeekStart = new Date(today);
   rekapWeekStart.setDate(rekapWeekStart.getDate() - (rekapWeekDays - 1));
   
+  updateRekapJenjangFilter();
   updateFilterButtonStates();
   renderRekapWeeklyTable();
   
@@ -678,6 +764,7 @@ function updateFilterButtonStates() {
   else if (rekapCurrentFilter === 'Izin') document.getElementById('filterIzinBtn').classList.add('active-filter');
 }
 
+// 🆕 RENDER DENGAN FILTER PENCARIAN
 function renderRekapWeeklyTable() {
   if (!currentRekapAbsensiId) return;
   const program = absensiProgramList.find(p => p.id === currentRekapAbsensiId);
@@ -687,6 +774,17 @@ function renderRekapWeeklyTable() {
     const pid = getPesertaId(p);
     return dataList.find(u => u.id === pid);
   }).filter(Boolean);
+  
+  // 🆕 Ambil nilai search
+  const searchNama = norm(document.getElementById('rekapSearchNama')?.value || '');
+  const filterJenjang = document.getElementById('rekapFilterJenjang')?.value || '';
+  
+  // 🆕 Filter peserta berdasarkan nama dan kelas
+  const filteredPeserta = pesertaList.filter(u => {
+    const matchNama = !searchNama || norm(u.nama).includes(searchNama);
+    const matchJenjang = !filterJenjang || u.jenjang === filterJenjang;
+    return matchNama && matchJenjang;
+  });
   
   const todayStr = getTodayStr();
   const tanggalList = [];
@@ -713,10 +811,12 @@ function renderRekapWeeklyTable() {
   let tbodyHtml = '';
   let matchCount = 0;
   
-  if (pesertaList.length === 0) {
-    tbodyHtml = '<tr><td colspan="' + (rekapWeekDays + 2) + '" style="text-align:center;padding:36px;">Tidak ada peserta.</td></tr>';
+  if (filteredPeserta.length === 0) {
+    tbodyHtml = '<tr><td colspan="' + (rekapWeekDays + 2) + '" style="text-align:center;padding:36px;">' + 
+      (pesertaList.length === 0 ? 'Tidak ada peserta.' : 'Tidak ada peserta yang cocok dengan pencarian.') + 
+    '</td></tr>';
   } else {
-    pesertaList.forEach(u => {
+    filteredPeserta.forEach(u => {
       let rowHasMatch = false;
       let rowCells = '<td>' + esc(u.nama) + '</td>';
       
@@ -728,7 +828,7 @@ function renderRekapWeeklyTable() {
           rowCells += '<td class="status-cell-weekly" style="color:rgba(255,255,255,.1);">-</td>';
         } else {
           const status = getStatusRekap(entri, u.id);
-          if (status === 'Tidak Dihitung') {
+          if (status === 'Tidak Dihitung' || status === '-') {
             rowCells += '<td class="status-cell-weekly" style="color:rgba(255,255,255,.1);">-</td>';
             return;
           }
@@ -749,7 +849,7 @@ function renderRekapWeeklyTable() {
       if (rekapCurrentFilter) matchCount++;
     });
     
-    if (rekapCurrentFilter && pesertaList.length > 0) {
+    if (rekapCurrentFilter && filteredPeserta.length > 0) {
       const filterNames = { 'Hadir': 'Hadir/Telat/Pulang', 'Absen': 'Absen', 'Izin': 'Izin/Sakit/Pulang' };
       let detailFilter = filterNames[rekapCurrentFilter];
       if (rekapFilterDate) detailFilter += ` pada ${formatTanggalShort(rekapFilterDate)}`;
@@ -796,7 +896,7 @@ function downloadRekapWeekly() {
         const entri = absensiList.find(a => a.absensiProgramId === currentRekapAbsensiId && a.tanggal === tgl);
         if (entri) {
           const status = getStatusRekap(entri, u.id);
-          if (status !== 'Tidak Dihitung' && statusMatchFilter(status, rekapCurrentFilter)) {
+          if (status !== 'Tidak Dihitung' && status !== '-' && statusMatchFilter(status, rekapCurrentFilter)) {
             userMatchFilter = true; break;
           }
         }
@@ -811,7 +911,7 @@ function downloadRekapWeekly() {
       if (!entri) { row[tgl] = '-'; } 
       else {
         const status = getStatusRekap(entri, u.id);
-        row[tgl] = status === 'Tidak Dihitung' ? '⊘' : statusToCode(status);
+        row[tgl] = (status === 'Tidak Dihitung' || status === '-') ? '-' : statusToCode(status);
       }
     });
     rows.push(row);
@@ -855,7 +955,7 @@ function lihatDetailPerTanggal(programId, userId) {
       const hadirData = (a.hadir || []).find(h => h.id === userId);
       const isToday = a.tanggal === todayStr;
       
-      if (status === 'Tidak Dihitung') {
+      if (status === 'Tidak Dihitung' || status === '-') {
         const pesertaData = program.peserta.find(p => getPesertaId(p) === userId);
         const joinDate = pesertaData ? getPesertaJoinDate(pesertaData, program.tanggalDibuat) : '-';
         return '<div class="detail-tanggal-item ' + (isToday ? 'today' : '') + '">' +
@@ -868,7 +968,6 @@ function lihatDetailPerTanggal(programId, userId) {
       let statusClass = 'absen', statusText = '✗ Absen', waktuText = '-';
       if (hadirData) {
         waktuText = hadirData.waktu;
-        // 🆕 Normalisasi tampilan di detail modal
         const displayStatus = hadirData.status === 'Terlalu Awal' ? 'Hadir' : hadirData.status;
         switch(displayStatus) {
           case 'Hadir': statusClass = 'hadir'; statusText = '✓ Hadir'; break;
@@ -922,7 +1021,6 @@ function openEditStatusModal(entriId, userId) {
   document.getElementById('esTanggal').textContent = formatTanggal(entri.tanggal);
   
   const h = (entri.hadir || []).find(x => x.id === userId);
-  // 🆕 Normalisasi saat membuka modal edit
   const currentStatus = h ? (h.status === 'Terlalu Awal' ? 'Hadir' : h.status) : 'Absen';
   document.querySelectorAll('input[name="esStatus"]').forEach(r => r.checked = (r.value === currentStatus));
   document.querySelectorAll('#statusOptions .status-option').forEach(opt => {
