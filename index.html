@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panel Rekap Absensi — FINAL (Fixed Click)</title>
+<title>Panel Rekap Absensi — FINAL (Fixed Click & High Precision)</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -457,6 +457,7 @@ const HARI_LIST = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 const HARI_MAP = {0:'Minggu',1:'Senin',2:'Selasa',3:'Rabu',4:'Kamis',5:'Jumat',6:'Sabtu'};
 const BULAN_SINGKAT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 
+// --- PERBAIKAN PRECISE TIME START ---
 function getLocalDateStr(date) {
   date = date || new Date();
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
@@ -533,11 +534,31 @@ function getPesertaId(p) {
   if (!p) return null;
   return typeof p === 'string' ? p : p.id;
 }
-function getPesertaJoinDate(p, programTanggalDibuat) {
-  if (!p) return programTanggalDibuat || getTodayStr();
-  if (typeof p === 'string') return programTanggalDibuat || getTodayStr();
-  return p.tanggalBergabung || programTanggalDibuat || getTodayStr();
+
+// 🔑 FUNGSI BARU: Mendapatkan Join Date dengan presisi penuh
+function getPesertaJoinDateObj(p, programTanggalDibuat) {
+  if (!p) return new Date(programTanggalDibuat || getTodayStr());
+  
+  let dateStr = "";
+  if (typeof p === 'string') {
+    // Jika hanya string ID, gunakan tanggal pembuatan program
+    dateStr = programTanggalDibuat || getTodayStr();
+  } else {
+    // Jika objek, ambil tanggalBergabung
+    dateStr = p.tanggalBergabung;
+  }
+
+  // Jika formatnya hanya YYYY-MM-DD, tambahkan waktu 00:00:00.000
+  if (dateStr && dateStr.length === 10) {
+    dateStr += 'T00:00:00.000';
+  }
+  
+  // Jika kosong, gunakan sekarang
+  if (!dateStr) return new Date();
+
+  return new Date(dateStr);
 }
+// --- PERBAIKAN PRECISE TIME END ---
 
 function cleanupOrphanedAbsensi() {
   const validUserIds = new Set(dataList.map(u => u.id));
@@ -594,9 +615,15 @@ function syncEntri() {
       const tglStr = getLocalDateStr(d);
       if (absensiList.some(a => a.absensiProgramId === p.id && a.tanggal === tglStr)) continue;
       
+      // 🔑 LOGIKA PRESISI: Cek apakah peserta sudah bergabung SEBELUM entri ini berakhir
       const pesertaPadaTanggalIni = (p.peserta || []).filter(peserta => {
-        const tglBergabung = getPesertaJoinDate(peserta, p.tanggalDibuat);
-        return tglStr >= tglBergabung;
+        const joinDateObj = getPesertaJoinDateObj(peserta, p.tanggalDibuat);
+        // Buat objek waktu akhir entri hari ini (misal 23:59:59.999)
+        const entriEndDate = new Date(d);
+        entriEndDate.setHours(23, 59, 59, 999);
+        
+        // Peserta valid jika tanggal bergabung <= tanggal akhir entri
+        return joinDateObj <= entriEndDate;
       }).map(peserta => getPesertaId(peserta));
       
       const newEntri = {
@@ -611,9 +638,16 @@ function syncEntri() {
         waktuSelesai: p.waktuSelesai || '23:59',
         telatAktif: p.telatAktif,
         telatDari: p.telatDari,
-        telatSampai: p.telatSampai
+        telatSampai: p.telatSampai,
+        pesertaJoinDate: {} // Akan diisi saat render/simpan
       };
       
+      // Isi metadata join date untuk entri baru ini
+      pesertaPadaTanggalIni.forEach(uid => {
+         const pObj = (p.peserta || []).find(x => getPesertaId(x) === uid);
+         newEntri.pesertaJoinDate[uid] = getPesertaJoinDateObj(pObj, p.tanggalDibuat).toISOString();
+      });
+
       absensiList.push(newEntri);
       counterAbsensi++;
       created++;
@@ -630,8 +664,12 @@ function getStatusRekap(entri, userId) {
   if (program && program.peserta) {
     const pesertaData = program.peserta.find(p => getPesertaId(p) === userId);
     if (pesertaData) {
-      const tglBergabung = getPesertaJoinDate(pesertaData, program.tanggalDibuat);
-      if (entri.tanggal < tglBergabung) return 'Tidak Dihitung';
+      // 🔑 PERBANDINGAN PRESISI MILIDETIK
+      const joinDateObj = getPesertaJoinDateObj(pesertaData, program.tanggalDibuat);
+      const entriDateObj = parseLocalDate(entri.tanggal);
+      entriDateObj.setHours(23, 59, 59, 999); // Akhir hari entri
+      
+      if (joinDateObj > entriDateObj) return 'Tidak Dihitung';
     }
   }
   
@@ -878,7 +916,6 @@ function renderRekapWeeklyTable() {
 }
 
 // 🎯 EVENT DELEGATION - PASTI BEKERJA!
-// Ini adalah solusi paling reliable untuk menangani klik pada sel tabel
 document.addEventListener('click', function(e) {
   // Handle klik pada sel status
   const statusCell = e.target.closest('td.status-cell-weekly:not(.locked)');
@@ -997,11 +1034,11 @@ function lihatDetailPerTanggal(programId, userId) {
       
       if (status === 'Tidak Dihitung') {
         const pesertaData = program.peserta.find(p => getPesertaId(p) === userId);
-        const joinDate = pesertaData ? getPesertaJoinDate(pesertaData, program.tanggalDibuat) : '-';
+        const joinDate = pesertaData ? getPesertaJoinDateObj(pesertaData, program.tanggalDibuat).toLocaleString('id-ID') : '-';
         return '<div class="detail-tanggal-item ' + (isToday ? 'today' : '') + '">' +
           '<div class="dti-info"><div class="dti-tanggal">' + formatTanggal(a.tanggal) + 
             (isToday ? ' <span style="background:rgba(40,167,69,.8);color:#fff;padding:2px 8px;border-radius:8px;font-size:10px;margin-left:6px;font-weight:700;">HARI INI</span>' : '') + '</div>' +
-            '<div class="dti-meta">' + esc(a.jadwal) + ' • <i style="color:#9ae8f0;">Bergabung: ' + formatTanggal(joinDate) + '</i></div></div>' +
+            '<div class="dti-meta">' + esc(a.jadwal) + ' • <i style="color:#9ae8f0;">Bergabung: ' + joinDate + '</i></div></div>' +
           '<span class="dti-status tidak-dihitung">⊘ Tidak Dihitung</span></div>';
       }
       
@@ -1410,15 +1447,15 @@ function loadData() {
           if (typeof peserta === 'string') {
             needsPesertaUpdate = true;
             if (!oldPesertaIds.includes(pid)) {
-              return { id: pid, tanggalBergabung: todayStr };
+              return { id: pid, tanggalBergabung: new Date().toISOString() }; // Presisi penuh
             } else {
-              return { id: pid, tanggalBergabung: p.tanggalDibuat || todayStr };
+              return { id: pid, tanggalBergabung: p.tanggalDibuat ? new Date(p.tanggalDibuat).toISOString() : new Date().toISOString() };
             }
           } else {
             if (!oldPesertaIds.includes(pid)) {
               if (!peserta.tanggalBergabung) {
                 needsPesertaUpdate = true;
-                return { ...peserta, tanggalBergabung: todayStr };
+                return { ...peserta, tanggalBergabung: new Date().toISOString() };
               }
             }
             return peserta;
